@@ -1,0 +1,742 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>和田家 月次固定費シート</title>
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+JP:wght@400;500;700&family=DM+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #f5f3ef;
+    --card: #ffffff;
+    --text: #2c2c2c;
+    --sub: #7a7a7a;
+    --blue: #3d6cb9;
+    --blue-light: #e8eef7;
+    --pink: #c97b8b;
+    --pink-light: #fdf0f3;
+    --green: #4a8c5c;
+    --green-light: #e8f2eb;
+    --yellow: #b8962e;
+    --yellow-light: #fdf6e3;
+    --border: #e8e6e1;
+    --radius: 12px;
+  }
+
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+
+  body {
+    font-family: 'Noto Sans JP', sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    line-height: 1.6;
+    padding: 0 0 80px;
+    -webkit-font-smoothing: antialiased;
+  }
+
+  /* ── Header ── */
+  .header {
+    background: var(--blue);
+    color: #fff;
+    padding: 28px 20px 20px;
+    position: sticky;
+    top: 0;
+    z-index: 100;
+  }
+  .header h1 {
+    font-size: 18px;
+    font-weight: 700;
+    letter-spacing: .04em;
+  }
+  .header .sub {
+    font-size: 12px;
+    opacity: .75;
+    margin-top: 2px;
+  }
+
+  /* ── Tab nav ── */
+  .tabs {
+    display: flex;
+    background: #fff;
+    border-bottom: 1px solid var(--border);
+    position: sticky;
+    top: 68px;
+    z-index: 99;
+  }
+  .tab {
+    flex: 1;
+    text-align: center;
+    padding: 12px 0;
+    font-size: 13px;
+    font-weight: 500;
+    color: var(--sub);
+    cursor: pointer;
+    border-bottom: 2px solid transparent;
+    transition: all .2s;
+  }
+  .tab.active {
+    color: var(--blue);
+    border-bottom-color: var(--blue);
+  }
+
+  /* ── Page containers ── */
+  .page { display: none; padding: 16px; }
+  .page.active { display: block; }
+
+  /* ── Summary bar (top of 固定費 page) ── */
+  .summary-bar {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 10px;
+    margin-bottom: 16px;
+  }
+  .summary-item {
+    background: var(--card);
+    border-radius: var(--radius);
+    padding: 14px 16px;
+    border-left: 4px solid var(--green);
+  }
+  .summary-item.expense { border-left-color: var(--blue); }
+  .summary-item.remain { border-left-color: var(--yellow); }
+  .summary-item .label {
+    font-size: 11px;
+    color: var(--sub);
+    margin-bottom: 2px;
+  }
+  .summary-item .val {
+    font-family: 'DM Mono', monospace;
+    font-size: 20px;
+    font-weight: 500;
+  }
+  .summary-item .val .yen {
+    font-size: 13px;
+    color: var(--sub);
+    margin-left: 1px;
+  }
+
+  /* ── Section card ── */
+  .section {
+    background: var(--card);
+    border-radius: var(--radius);
+    margin-bottom: 14px;
+    overflow: hidden;
+  }
+  .section-head {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 14px 16px;
+    cursor: pointer;
+    user-select: none;
+  }
+  .section-head .title {
+    font-size: 14px;
+    font-weight: 700;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+  .section-head .dot {
+    width: 10px; height: 10px;
+    border-radius: 50%;
+    display: inline-block;
+  }
+  .dot.blue { background: var(--blue); }
+  .dot.pink { background: var(--pink); }
+  .dot.green { background: var(--green); }
+  .section-head .total {
+    font-family: 'DM Mono', monospace;
+    font-size: 15px;
+    font-weight: 500;
+    color: var(--text);
+  }
+  .section-head .chevron {
+    transition: transform .25s;
+    color: var(--sub);
+    font-size: 12px;
+    margin-left: 6px;
+  }
+  .section-head.open .chevron { transform: rotate(180deg); }
+
+  .section-body { display: none; }
+  .section-body.open { display: block; }
+
+  .row {
+    display: flex;
+    justify-content: space-between;
+    align-items: baseline;
+    padding: 10px 16px;
+    border-top: 1px solid var(--border);
+    font-size: 14px;
+  }
+  .row:first-child { border-top: none; }
+  .row .name { flex: 1; }
+  .row .note {
+    font-size: 11px;
+    color: var(--sub);
+    margin-left: 4px;
+  }
+  .row .amount {
+    font-family: 'DM Mono', monospace;
+    font-weight: 500;
+    white-space: nowrap;
+    margin-left: 12px;
+  }
+  .row.stripe { background: #fafaf8; }
+
+  /* ── Income block ── */
+  .income-block {
+    background: var(--green-light);
+    border-radius: var(--radius);
+    padding: 16px;
+    margin-bottom: 14px;
+  }
+  .income-block .title {
+    font-size: 13px;
+    font-weight: 700;
+    color: var(--green);
+    margin-bottom: 10px;
+  }
+  .income-row {
+    display: flex;
+    justify-content: space-between;
+    font-size: 14px;
+    padding: 4px 0;
+  }
+  .income-row .amount {
+    font-family: 'DM Mono', monospace;
+    font-weight: 500;
+  }
+  .income-row.total {
+    border-top: 1px solid rgba(74,140,92,.25);
+    margin-top: 6px;
+    padding-top: 10px;
+    font-weight: 700;
+  }
+
+  /* ── Page 2: 計画 ── */
+  .plan-section {
+    background: var(--card);
+    border-radius: var(--radius);
+    margin-bottom: 14px;
+    overflow: hidden;
+  }
+  .plan-head {
+    padding: 14px 16px;
+    font-size: 14px;
+    font-weight: 700;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+  .plan-head.blue-bg { background: var(--blue-light); color: var(--blue); }
+  .plan-head.pink-bg { background: var(--pink-light); color: var(--pink); }
+  .plan-head.yellow-bg { background: var(--yellow-light); color: var(--yellow); }
+  .plan-head.green-bg { background: var(--green-light); color: var(--green); }
+
+  .plan-row {
+    display: flex;
+    justify-content: space-between;
+    align-items: baseline;
+    padding: 10px 16px;
+    border-top: 1px solid var(--border);
+    font-size: 14px;
+  }
+  .plan-row .sub-note {
+    font-size: 11px;
+    color: var(--sub);
+    display: block;
+    margin-top: 1px;
+  }
+  .plan-row .amount {
+    font-family: 'DM Mono', monospace;
+    font-weight: 500;
+    white-space: nowrap;
+    margin-left: 12px;
+  }
+  .plan-total {
+    display: flex;
+    justify-content: space-between;
+    padding: 12px 16px;
+    background: var(--green-light);
+    font-weight: 700;
+    font-size: 14px;
+  }
+  .plan-total .amount {
+    font-family: 'DM Mono', monospace;
+  }
+
+  /* Simulation */
+  .sim-card {
+    background: var(--card);
+    border-radius: var(--radius);
+    overflow: hidden;
+    margin-bottom: 14px;
+  }
+  .sim-row {
+    display: flex;
+    justify-content: space-between;
+    padding: 10px 16px;
+    font-size: 14px;
+    border-top: 1px solid var(--border);
+  }
+  .sim-row:first-child { border-top: none; }
+  .sim-row .amount {
+    font-family: 'DM Mono', monospace;
+    font-weight: 500;
+    white-space: nowrap;
+  }
+  .sim-row.highlight {
+    background: var(--yellow-light);
+    font-weight: 700;
+  }
+  .sim-row.negative .amount { color: #c0392b; }
+
+  /* Savings goal cards */
+  .saving-card {
+    background: var(--card);
+    border-radius: var(--radius);
+    padding: 16px;
+    margin-bottom: 10px;
+  }
+  .saving-card .s-title {
+    font-size: 14px;
+    font-weight: 700;
+    margin-bottom: 8px;
+  }
+  .saving-card .s-note {
+    font-size: 12px;
+    color: var(--sub);
+    margin-bottom: 10px;
+  }
+  .saving-meta {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 6px;
+  }
+  .saving-meta .m-item {
+    font-size: 12px;
+    color: var(--sub);
+  }
+  .saving-meta .m-val {
+    font-family: 'DM Mono', monospace;
+    font-size: 14px;
+    font-weight: 500;
+    color: var(--text);
+  }
+  .saving-bar-track {
+    height: 6px;
+    background: var(--border);
+    border-radius: 3px;
+    margin-top: 10px;
+    overflow: hidden;
+  }
+  .saving-bar-fill {
+    height: 100%;
+    border-radius: 3px;
+    background: var(--green);
+  }
+
+  .buffer-banner {
+    background: var(--yellow-light);
+    border-radius: var(--radius);
+    padding: 16px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 14px;
+    font-weight: 700;
+    font-size: 14px;
+  }
+  .buffer-banner .amount {
+    font-family: 'DM Mono', monospace;
+    font-size: 20px;
+  }
+
+  /* ── Page 3: 運用ルール ── */
+  .rule-group {
+    background: var(--card);
+    border-radius: var(--radius);
+    margin-bottom: 14px;
+    overflow: hidden;
+  }
+  .rule-group-head {
+    padding: 14px 16px;
+    font-size: 13px;
+    font-weight: 700;
+    background: var(--blue-light);
+    color: var(--blue);
+  }
+  .rule-item {
+    padding: 12px 16px;
+    font-size: 13px;
+    line-height: 1.65;
+    border-top: 1px solid var(--border);
+  }
+  .rule-item:first-of-type { border-top: none; }
+  .rule-item .num {
+    display: inline-block;
+    background: var(--blue);
+    color: #fff;
+    width: 22px; height: 22px;
+    border-radius: 50%;
+    text-align: center;
+    line-height: 22px;
+    font-size: 11px;
+    font-weight: 700;
+    margin-right: 8px;
+    vertical-align: middle;
+  }
+  .rule-item .num.green-num { background: var(--green); }
+  .rule-item .num.yellow-num { background: var(--yellow); }
+  .rule-item .sub-text {
+    display: block;
+    margin-left: 30px;
+    font-size: 12px;
+    color: var(--sub);
+    margin-top: 2px;
+  }
+  .rule-note {
+    padding: 12px 16px;
+    font-size: 12px;
+    color: var(--sub);
+    line-height: 1.7;
+    background: #fafaf8;
+  }
+
+  .review-list {
+    background: var(--card);
+    border-radius: var(--radius);
+    overflow: hidden;
+    margin-bottom: 14px;
+  }
+  .review-list .r-head {
+    padding: 14px 16px;
+    font-size: 13px;
+    font-weight: 700;
+    background: var(--yellow-light);
+    color: var(--yellow);
+  }
+  .review-item {
+    padding: 12px 16px;
+    font-size: 13px;
+    line-height: 1.6;
+    border-top: 1px solid var(--border);
+  }
+  .review-item:first-of-type { border-top: none; }
+
+  .footer-note {
+    font-size: 11px;
+    color: var(--sub);
+    text-align: center;
+    padding: 24px 16px 0;
+    line-height: 1.6;
+  }
+
+  /* smooth scroll fix for sticky */
+  html { scroll-behavior: smooth; }
+</style>
+</head>
+<body>
+
+<div class="header">
+  <h1>和田家 月次固定費シート</h1>
+  <div class="sub">2025年1月時点 ／ 育休想定ベース</div>
+</div>
+
+<div class="tabs">
+  <div class="tab active" data-page="page-cost">固定費</div>
+  <div class="tab" data-page="page-plan">計画</div>
+  <div class="tab" data-page="page-rule">運用ルール</div>
+</div>
+
+<!-- ==================== 固定費 ==================== -->
+<div class="page active" id="page-cost">
+
+  <!-- Summary -->
+  <div class="summary-bar">
+    <div class="summary-item">
+      <div class="label">収入合計</div>
+      <div class="val">680,000<span class="yen">円</span></div>
+    </div>
+    <div class="summary-item expense">
+      <div class="label">支出合計</div>
+      <div class="val">385,109<span class="yen">円</span></div>
+    </div>
+  </div>
+  <div class="summary-bar">
+    <div class="summary-item remain" style="grid-column: 1 / -1;">
+      <div class="label">月額残金</div>
+      <div class="val">294,891<span class="yen">円</span></div>
+    </div>
+  </div>
+
+  <!-- 収入 -->
+  <div class="income-block">
+    <div class="title">● 収入（手取り）</div>
+    <div class="income-row">
+      <span>yuka</span>
+      <span class="amount">300,000</span>
+    </div>
+    <div class="income-row">
+      <span>toshi</span>
+      <span class="amount">380,000</span>
+    </div>
+    <div class="income-row total">
+      <span>収入合計</span>
+      <span class="amount">680,000</span>
+    </div>
+  </div>
+
+  <!-- 共同支出 -->
+  <div class="section">
+    <div class="section-head open" data-target="sec-shared">
+      <div class="title"><span class="dot blue"></span>共同支出</div>
+      <div><span class="total">290,425</span><span class="chevron">▼</span></div>
+    </div>
+    <div class="section-body open" id="sec-shared">
+      <div class="row">        <div class="name">ローン（住宅）</div><div class="amount">120,646</div></div>
+      <div class="row stripe"><div class="name">管理費<span class="note">将来の値上がり想定で別枠</span></div><div class="amount">16,380</div></div>
+      <div class="row">        <div class="name">食費<span class="note">旅行等含むバッファ枠</span></div><div class="amount">70,000</div></div>
+      <div class="row stripe"><div class="name">雑費<span class="note">タクシー・消耗品・お土産等</span></div><div class="amount">30,000</div></div>
+      <div class="row">        <div class="name">電気ガス<span class="note">冬ピーク想定</span></div><div class="amount">20,000</div></div>
+      <div class="row stripe"><div class="name">水道</div><div class="amount">3,000</div></div>
+      <div class="row">        <div class="name">携帯（2人分）</div><div class="amount">12,525</div></div>
+      <div class="row stripe"><div class="name">ニューロ光</div><div class="amount">2,874</div></div>
+      <div class="row">        <div class="name">病院<span class="note">妊娠検診 ※出産後は変動</span></div><div class="amount">15,000</div></div>
+    </div>
+  </div>
+
+  <!-- yuka 個人支出 -->
+  <div class="section">
+    <div class="section-head" data-target="sec-yuka">
+      <div class="title"><span class="dot pink"></span>yuka 個人支出</div>
+      <div><span class="total">48,312</span><span class="chevron">▼</span></div>
+    </div>
+    <div class="section-body" id="sec-yuka">
+      <div class="row">        <div class="name">iDeCo</div><div class="amount">23,000</div></div>
+      <div class="row stripe"><div class="name">Netflix</div><div class="amount">890</div></div>
+      <div class="row">        <div class="name">保険（生命＋婦人系特約）</div><div class="amount">12,930</div></div>
+      <div class="row stripe"><div class="name">英会話</div><div class="amount">11,000</div></div>
+      <div class="row">        <div class="name">Amazon Prime</div><div class="amount">492</div></div>
+    </div>
+  </div>
+
+  <!-- toshi 個人支出 -->
+  <div class="section">
+    <div class="section-head" data-target="sec-toshi">
+      <div class="title"><span class="dot blue"></span>toshi 個人支出</div>
+      <div><span class="total">46,372</span><span class="chevron">▼</span></div>
+    </div>
+    <div class="section-body" id="sec-toshi">
+      <div class="row">        <div class="name">Disney+</div><div class="amount">1,200</div></div>
+      <div class="row stripe"><div class="name">Spotify</div><div class="amount">1,680</div></div>
+      <div class="row">        <div class="name">Amazon Prime</div><div class="amount">492</div></div>
+      <div class="row stripe"><div class="name">英会話</div><div class="amount">11,000</div></div>
+      <div class="row">        <div class="name">府民共済</div><div class="amount">6,800</div></div>
+      <div class="row stripe"><div class="name">Joyfit</div><div class="amount">4,000</div></div>
+      <div class="row">        <div class="name">駐車場（コインパーキング）<span class="note">MAX月想定</span></div><div class="amount">20,000</div></div>
+      <div class="row stripe"><div class="name">YouTube Premium</div><div class="amount">1,200</div></div>
+    </div>
+  </div>
+
+  <!-- サマリー -->
+  <div class="section">
+    <div class="plan-head blue-bg">月次サマリー</div>
+    <div class="sim-row"><span>収入合計</span><span class="amount">680,000</span></div>
+    <div class="sim-row"><span>共同支出</span><span class="amount">-290,425</span></div>
+    <div class="sim-row"><span>yuka個人支出</span><span class="amount">-48,312</span></div>
+    <div class="sim-row"><span>toshi個人支出</span><span class="amount">-46,372</span></div>
+    <div class="sim-row" style="background:var(--blue-light);font-weight:700;"><span>支出合計</span><span class="amount">385,109</span></div>
+    <div class="sim-row highlight"><span>月額残金</span><span class="amount" style="color:var(--green);">294,891</span></div>
+  </div>
+
+</div>
+
+<!-- ==================== 計画 ==================== -->
+<div class="page" id="page-plan">
+
+  <!-- toshi 追加予定 -->
+  <div class="plan-section">
+    <div class="plan-head blue-bg">toshi 追加予定の個人支出</div>
+    <div class="plan-row">
+      <div>積立NISA<span class="sub-note">まずは少額から</span></div>
+      <div class="amount">10,000</div>
+    </div>
+    <div class="plan-row">
+      <div>iDeCo</div>
+      <div class="amount">10,000</div>
+    </div>
+    <div class="plan-row">
+      <div>お小遣い（稔弘）</div>
+      <div class="amount">100,000</div>
+    </div>
+    <div class="plan-row">
+      <div>U-NEXT</div>
+      <div class="amount">2,189</div>
+    </div>
+    <div class="plan-row">
+      <div>学資保険</div>
+      <div class="amount">15,000</div>
+    </div>
+    <div class="plan-total"><span>追加予定 合計</span><span class="amount">137,189</span></div>
+  </div>
+
+  <!-- yuka 追加予定 -->
+  <div class="plan-section">
+    <div class="plan-head pink-bg">yuka 追加予定</div>
+    <div class="plan-row">
+      <div>お小遣い（由佳）</div>
+      <div class="amount">50,000</div>
+    </div>
+    <div class="plan-total"><span>yuka追加 合計</span><span class="amount">50,000</span></div>
+  </div>
+
+  <!-- シミュレーション -->
+  <div class="sim-card">
+    <div class="plan-head yellow-bg">すべて実行した場合のシミュレーション</div>
+    <div class="sim-row"><span>月額残金（固定費シートより）</span><span class="amount">294,891</span></div>
+    <div class="sim-row"><span>toshi追加予定</span><span class="amount">-137,189</span></div>
+    <div class="sim-row"><span>yuka追加予定</span><span class="amount">-50,000</span></div>
+    <div class="sim-row highlight"><span>差引残金</span><span class="amount">107,702</span></div>
+  </div>
+
+  <!-- 貯蓄目標 -->
+  <div style="margin-bottom:10px;">
+    <div class="plan-head green-bg" style="border-radius:var(--radius);margin-bottom:12px;">家族の貯蓄目標</div>
+
+    <div class="saving-card">
+      <div class="s-title">1. 共同貯金（緊急用）</div>
+      <div class="s-note">何かあった時の貯金箱 ／ 手段：現金</div>
+      <div class="saving-meta">
+        <div><div class="m-item">月々の積立</div><div class="m-val">35,000</div></div>
+        <div><div class="m-item">目標金額</div><div class="m-val">2,000,000</div></div>
+        <div><div class="m-item">達成見込み</div><div class="m-val">4.8年</div></div>
+      </div>
+      <div class="saving-bar-track"><div class="saving-bar-fill" style="width:0%"></div></div>
+    </div>
+
+    <div class="saving-card">
+      <div class="s-title">2. ミニマルの学費</div>
+      <div class="s-note">児童手当15,000＋学資保険15,000 ／ 手段：学資保険＋児童手当</div>
+      <div class="saving-meta">
+        <div><div class="m-item">月々の積立</div><div class="m-val">30,000</div></div>
+        <div><div class="m-item">目標金額</div><div class="m-val">5,000,000</div></div>
+        <div><div class="m-item">達成見込み</div><div class="m-val">13.9年</div></div>
+      </div>
+      <div class="saving-bar-track"><div class="saving-bar-fill" style="width:0%"></div></div>
+    </div>
+
+    <div class="saving-card">
+      <div class="s-title">3. イベント・レジャー貯蓄</div>
+      <div class="s-note">レジャー代 ／ 手段：現金</div>
+      <div class="saving-meta">
+        <div><div class="m-item">月々の積立</div><div class="m-val">35,000</div></div>
+        <div><div class="m-item">目標金額</div><div class="m-val">500,000</div></div>
+        <div><div class="m-item">達成見込み</div><div class="m-val">1.2年</div></div>
+      </div>
+      <div class="saving-bar-track"><div class="saving-bar-fill" style="width:0%"></div></div>
+    </div>
+  </div>
+
+  <div class="plan-total" style="border-radius:var(--radius);margin-bottom:14px;">
+    <span>貯蓄積立 合計</span><span class="amount">100,000</span>
+  </div>
+
+  <div class="buffer-banner">
+    <span>貯蓄後の世帯バッファ</span>
+    <span class="amount">37,702<span style="font-size:13px;font-weight:400;color:var(--sub)">円</span></span>
+  </div>
+
+</div>
+
+<!-- ==================== 運用ルール ==================== -->
+<div class="page" id="page-rule">
+
+  <div class="rule-group">
+    <div class="rule-group-head">🔄 固定の仕組み（自動・一度設定すればOK）</div>
+    <div class="rule-item">
+      <span class="num">①</span>toshi → yukaのローン口座に毎月7万円を自動送金
+      <span class="sub-text">ローン・管理費の分担</span>
+    </div>
+    <div class="rule-item">
+      <span class="num">②</span>toshi → 学資保険 月15,000円
+      <span class="sub-text">ミニマルの学費用</span>
+    </div>
+    <div class="rule-item">
+      <span class="num">③</span>toshi → 共同貯金口座に 月35,000円
+      <span class="sub-text">自動振替推奨</span>
+    </div>
+    <div class="rule-item">
+      <span class="num">④</span>yuka → イベント貯蓄口座に 月35,000円
+      <span class="sub-text">自動振替推奨</span>
+    </div>
+  </div>
+
+  <div class="rule-group">
+    <div class="rule-group-head">🧮 都度精算（毎月 or 2ヶ月まとめ）</div>
+    <div class="rule-item">
+      <span class="num green-num">⑤</span>yukaのカード支出を計算して折半
+      <span class="sub-text">対象：食費・雑費・光熱費・水道・携帯・ネット・病院</span>
+      <span class="sub-text">除外：ローン・管理費（①で処理済）</span>
+      <span class="sub-text">出産後は2ヶ月まとめ精算でもOK</span>
+    </div>
+  </div>
+
+  <div class="rule-group">
+    <div class="rule-group-head">👤 それぞれの口座から（干渉なし）</div>
+    <div class="rule-item">
+      <span class="num" style="background:var(--pink)">⑥</span>yuka：個人支出（48,312）＋ お小遣い（50,000）
+      <span class="sub-text">→ 自分の口座から</span>
+    </div>
+    <div class="rule-item">
+      <span class="num">⑦</span>toshi：個人支出（46,372）＋ U-NEXT（2,189）＋ 学資保険（15,000）＋ NISA・iDeCo・お小遣い（120,000）
+      <span class="sub-text">→ 自分の口座から</span>
+    </div>
+  </div>
+
+  <div class="review-list">
+    <div class="r-head">📅 見直しタイミング</div>
+    <div class="review-item">🍼 <strong>出産後</strong> → yukaの収入変動、病院代の枠見直し、児童手当の開始</div>
+    <div class="review-item">💼 <strong>育休明け</strong> → 収入回復時に貯蓄額の増額を検討</div>
+    <div class="review-item">📱 <strong>サブスク・保険の更新時</strong> → 値上げ・解約の判断</div>
+    <div class="review-item">🔁 <strong>半年に1回</strong> → 定期棚卸し（このシートを見直す）</div>
+  </div>
+
+  <div class="rule-note" style="border-radius:var(--radius);">
+    ※ 学費30,000円＝toshi学資保険15,000（toshi追加予定に計上）＋児童手当15,000（別枠）→ 追加負担なし
+  </div>
+
+  <div class="footer-note">
+    和田家 月次固定費シート v1.1<br>
+    2025年1月時点
+  </div>
+
+</div>
+
+<script>
+// Tab switching
+document.querySelectorAll('.tab').forEach(tab => {
+  tab.addEventListener('click', () => {
+    document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
+    document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
+    tab.classList.add('active');
+    document.getElementById(tab.dataset.page).classList.add('active');
+    window.scrollTo(0, 0);
+  });
+});
+
+// Section toggle (accordion)
+document.querySelectorAll('.section-head').forEach(head => {
+  head.addEventListener('click', () => {
+    const target = document.getElementById(head.dataset.target);
+    if (!target) return;
+    const isOpen = target.classList.contains('open');
+    target.classList.toggle('open');
+    head.classList.toggle('open');
+  });
+});
+</script>
+
+</body>
+</html>
